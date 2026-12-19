@@ -23,6 +23,8 @@ const VetsSoapDemo = lazy(() => import('./pages/landing/VetsDemoWalkthrough').th
 const VetsPetQueryDemo = lazy(() => import('./pages/landing/VetsDemoWalkthrough').then((m) => ({ default: m.VetsPetQueryDemo })));
 const IntroductionLanding = lazy(() => import('./pages/landing/IntroductionLanding'));
 const DentalPreview = lazy(() => import('./pages/DentalPreview'));
+const SmartPastePreview = lazy(() => import('./features/smartpaste/dev/SmartPastePreview'));
+const PipLab = lazy(() => import('./features/smartpaste/dev/PipLab'));
 
 // Check if running as installed PWA
 const isStandalone = () => {
@@ -95,6 +97,12 @@ const AppRoutes = () => {
             <Route path="/introduction" element={<Suspense fallback={<div className="min-h-screen bg-[#f7f8fb]" />}><IntroductionLanding /></Suspense>} />
             {process.env.NODE_ENV === 'development' && (
                 <Route path="/dev/dental" element={<Suspense fallback={null}><DentalPreview /></Suspense>} />
+            )}
+            {process.env.NODE_ENV === 'development' && (
+                <Route path="/dev/smartpaste" element={<Suspense fallback={null}><SmartPastePreview /></Suspense>} />
+            )}
+            {process.env.NODE_ENV === 'development' && (
+                <Route path="/dev/pip-lab" element={<Suspense fallback={null}><PipLab /></Suspense>} />
             )}
             <Route
                 path="/dashboard/*"

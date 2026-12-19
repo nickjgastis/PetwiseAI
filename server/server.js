@@ -266,6 +266,10 @@ app.use('/student', studentRouter);
 app.use('/email', emailRouter);
 app.use('/cron', cronRouter);
 app.use('/api/db', meDbRouter);
+const smartpasteFixtures = require('./routes/smartpasteFixtures');
+if (smartpasteFixtures.fixturesAllowed()) {
+    app.use('/api/dev/smartpaste-fixtures', smartpasteFixtures.createRouter(meDbRouter.requireUser));
+}
 app.use('/api/demo', demoQueryRouter);
 
 // Server copy of browser pixel events; Meta dedupes on event_id.

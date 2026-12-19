@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>Mock PIMS frame</title>
+        <link rel="stylesheet" href="/styles.css" />
+        <style>
+            body {
+                margin: 0;
+                padding: 10px;
+                background: #fff;
+            }
+            textarea {
+                min-height: 160px;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="field">
+            <label for="notes"><span>Notes inside the iframe · <span id="origin"></span></span><span class="count" id="count"></span></label>
+            <textarea id="notes"></textarea>
+        </div>
+        <script src="/frame.js"></script>
+    </body>
+</html>

@@ -1,0 +1,219 @@
+/* SmartPaste widget. Scoped to .pw-sp; the widget's document gets the app's CSS cloned in. */
+
+.pw-sp {
+    container-type: size;
+    container-name: pwsp;
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: var(--font-sans);
+    color: #1a2b4a;
+    -webkit-font-smoothing: antialiased;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.pw-sp pre,
+.pw-sp input {
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+.pw-sp button {
+    font-family: inherit;
+}
+
+.pw-sp-pressable {
+    transition: transform 120ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out, color 150ms ease-out, opacity 150ms ease-out;
+}
+
+.pw-sp-pressable:active:not([aria-disabled='true']) {
+    transform: scale(0.985);
+}
+
+.pw-sp-pressable:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px rgba(45, 95, 184, 0.35);
+}
+
+/* Section rows and tiles */
+.pw-sp-row {
+    border: none;
+    box-shadow: inset 0 0 0 1px rgba(19, 35, 63, 0.08), 0 1px 2px rgba(19, 35, 63, 0.03);
+}
+
+.pw-sp-row[data-state='copied'] {
+    background-color: #ecfdf5 !important;
+    box-shadow: inset 0 0 0 1px #a7f3d0 !important;
+}
+
+.pw-sp-row[data-state='failed'] {
+    background-color: #fef2f2 !important;
+    box-shadow: inset 0 0 0 1px #fecaca !important;
+}
+
+.pw-sp [data-dragging='true'] {
+    opacity: 0.5;
+    outline: 1.5px dashed rgba(45, 95, 184, 0.5);
+    outline-offset: -1.5px;
+}
+
+.pw-sp [draggable='true']:active {
+    cursor: grabbing;
+}
+
+/* Drag image: built in the widget's document, positioned off-screen for setDragImage. */
+.pw-sp-ghost {
+    position: fixed;
+    top: -1000px;
+    left: -1000px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 12px 0 10px;
+    border-radius: 999px;
+    background: #ffffff;
+    border: 1px solid #d3def0;
+    box-shadow: 0 8px 20px -10px rgba(19, 35, 63, 0.45);
+    font: 600 12px/1 var(--font-sans);
+    color: #13233f;
+    white-space: nowrap;
+}
+
+.pw-sp-ghost-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+}
+
+/* Loading */
+.pw-sp-skel {
+    background: linear-gradient(90deg, #eef2f8 0%, #f6f9fe 50%, #eef2f8 100%);
+    background-size: 200% 100%;
+    animation: pw-sp-shimmer 1.2s ease-in-out infinite;
+}
+
+@keyframes pw-sp-shimmer {
+    from {
+        background-position: 100% 0;
+    }
+    to {
+        background-position: -100% 0;
+    }
+}
+
+.pw-sp-pop {
+    animation: pw-sp-in 140ms ease-out;
+}
+
+@keyframes pw-sp-in {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.pw-sp-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: #d3def0 transparent;
+}
+
+/* Minimized toolbar fills whatever height the browser allows. */
+.pw-sp-min {
+    height: 100%;
+    min-height: 44px;
+    box-shadow: inset 0 -1px 0 rgba(19, 35, 63, 0.06);
+}
+
+.pw-sp-show-narrow {
+    display: none;
+}
+
+@container pwsp (max-width: 300px) {
+    .pw-sp-hide-narrow {
+        display: none !important;
+    }
+    .pw-sp-show-narrow {
+        display: block;
+    }
+}
+
+@container pwsp (max-width: 250px) {
+    .pw-sp-hide-tiny {
+        display: none !important;
+    }
+}
+
+/* Paste sections always fit: rows share the height (never scroll); many sections go two columns. */
+.pw-sp-fill {
+    display: grid;
+    grid-auto-rows: minmax(28px, 48px);
+    align-content: start;
+    gap: 6px;
+    flex: 0 1 auto;
+    min-height: 0;
+    /* Room for focus rings and shadows inside the scroll clip, without shifting the rows. */
+    padding: 3px;
+    margin: -3px;
+}
+
+.pw-sp-fill > .pw-sp-fit-row,
+.pw-sp-fill > .pw-sp-fit-full {
+    height: auto !important;
+}
+
+.pw-sp-fill > .pw-sp-fit-full {
+    grid-column: 1 / -1;
+}
+
+.pw-sp-fill[data-cols='2'] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.pw-sp-fill[data-cols='2'] .pw-sp-hide-narrow {
+    display: none !important;
+}
+
+.pw-sp-fill[data-cols='2'] .pw-sp-show-narrow {
+    display: block;
+}
+
+@container pwsp (max-height: 440px) {
+    .pw-sp-row-sub {
+        display: none !important;
+    }
+}
+
+.pw-sp-card {
+    height: 44px;
+}
+
+.pw-sp-below-card {
+    top: 64px;
+}
+
+@container pwsp (max-height: 380px) {
+    .pw-sp-hide-short {
+        display: none !important;
+    }
+    .pw-sp-card {
+        height: 36px;
+    }
+    .pw-sp-below-card {
+        top: 56px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pw-sp *,
+    .pw-sp-pop {
+        animation: none !important;
+        transition: none !important;
+    }
+}

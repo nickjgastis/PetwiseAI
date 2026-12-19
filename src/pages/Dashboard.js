@@ -17,10 +17,11 @@ import { supabase } from '../supabaseClient';
 import { trackCompleteRegistration } from '../utils/pixelEvents';
 import { isStandalone as isInstalledApp } from '../utils/install';
 import { FaUser, FaSignOutAlt, FaTimes, FaMobile, FaChevronUp, FaChevronDown, FaChartPie, FaCreditCard } from 'react-icons/fa';
-import { FiExternalLink, FiPlus } from 'react-icons/fi';
-import { PiArchive, PiArchiveFill, PiFileText, PiFileTextFill, PiLayout, PiLayoutFill, PiPawPrint, PiPawPrintFill, PiPuzzlePieceFill, PiQuestion, PiQuestionFill, PiSparkle, PiSparkleFill, PiUser } from 'react-icons/pi';
+import { FiPlus } from 'react-icons/fi';
+import { PiArchive, PiArchiveFill, PiFileText, PiFileTextFill, PiLayout, PiLayoutFill, PiPawPrint, PiPawPrintFill, PiQuestion, PiQuestionFill, PiSparkle, PiSparkleFill, PiUser } from 'react-icons/pi';
 import SmartPaste from './SmartPaste';
-import { SMARTPASTE_STORE_URL, useSmartPasteInstalled } from '../utils/smartPasteBridge';
+import { SmartPasteProvider } from '../features/smartpaste/SmartPasteProvider';
+import SmartPasteSidebarItem from '../features/smartpaste/SmartPasteSidebarItem';
 import { AnimatePresence, motion } from 'framer-motion';
 import { clearAppLocalStorage, checkAndClearForUserChange } from '../utils/clearUserData';
 import OnboardingFlow from '../components/onboarding/OnboardingFlow';
@@ -268,7 +269,7 @@ const Dashboard = () => {
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [needsWelcome, setNeedsWelcome] = useState(false);
     const [isMobile, setIsMobile] = useState(false);
-    const smartPasteInstalled = useSmartPasteInstalled();
+    const smartPasteRef = useRef(null);
     const [showMobileProfile, setShowMobileProfile] = useState(false);
     const [hasPendingDictation, setHasPendingDictation] = useState(false);
     const [mobileAppVisible, setMobileAppVisible] = useState(false); // For PWA fade-in animation
@@ -341,6 +342,7 @@ const Dashboard = () => {
             ? 'https://petwise.vet'
             : window.location.origin;
         
+        smartPasteRef.current?.wipe();
         // Clear all app data from localStorage
         clearAppLocalStorage();
         localStorage.removeItem('auth0.is.authenticated');
@@ -1061,7 +1063,9 @@ const Dashboard = () => {
             setUserData(userData);
             // A live announcement goes first and offers the tutorial itself; otherwise brand-new users get it straight away.
             const pending = nextAnnouncement(userData, user.sub);
-            setAnnouncement(pending);
+            // Seen as soon as it shows, so a reload or a second tab never plays it again.
+            if (pending) dismissAnnouncements(userData, user.sub);
+            setAnnouncement((cur) => cur || pending);
             setShowAppTour(userData.has_seen_app_tour === false && !pending);
 
             // Check new onboarding flow table (find or create for new users)
@@ -1411,7 +1415,7 @@ const Dashboard = () => {
 
     // ================ RENDER COMPONENT ================
     return (
-        <>
+        <SmartPasteProvider isMobile={isMobile} apiRef={smartPasteRef}>
             <style>{`
                 @keyframes slideDown {
                     from {
@@ -1625,34 +1629,10 @@ const Dashboard = () => {
                                 <p className="mt-3 mb-0 px-2.5 text-[10px] font-semibold tracking-[0.14em] uppercase text-[#1a2b4a]/40">More</p>
                             )}
                         </li>
-                        {!isMobile && smartPasteInstalled === false && (
-                            <li className="mx-3 mt-2 mb-1.5 relative">
-                                <a
-                                    href={SMARTPASTE_STORE_URL}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    data-tooltip="Add SmartPaste to Chrome"
-                                    className={`group relative flex items-center no-underline rounded-[12px] border font-display tracking-[-0.01em] text-[#2d5fb8] transition-all duration-200 bg-gradient-to-r from-[#e6f6fd] via-[#eef6fe] to-[#e9f1fd] hover:shadow-[0_8px_18px_-12px_rgba(45,95,184,0.55)] border-[#5cccf0]/45 hover:border-[#5cccf0] ${isSidebarCollapsed ? 'justify-center h-10' : 'px-3 py-2 gap-2.5'}`}
-                                >
-                                    <span className="relative flex items-center justify-center w-5 shrink-0 text-[16px] text-[#2d9fd6]">
-                                        <PiPuzzlePieceFill />
-                                        {isSidebarCollapsed && <span className="absolute -top-1 -right-1.5 w-2 h-2 rounded-full bg-[#5cccf0] ring-2 ring-[#eef4fc] animate-pulse" />}
-                                    </span>
-                                    {!isSidebarCollapsed && (
-                                        <>
-                                            <span className="min-w-0 leading-tight">
-                                                <span className="block text-[13px] font-semibold">SmartPaste</span>
-                                                <span className="block text-[10.5px] font-medium text-[#1e86b8]/80">Add to Chrome</span>
-                                            </span>
-                                            <FiExternalLink className="ml-auto shrink-0 text-[13px] text-[#1e86b8]" />
-                                        </>
-                                    )}
-                                </a>
-                            </li>
-                        )}
                         <SideLink secondary to="/dashboard/saved-reports" active={location.pathname === '/dashboard/saved-reports'} icon={PiArchive} activeIcon={PiArchiveFill} label="Saved Records" collapsed={isSidebarCollapsed} onClick={closeMobileMenu} />
                         <SideLink secondary to="/dashboard/report-form" active={location.pathname === '/dashboard/report-form' || location.pathname === '/dashboard'} icon={PiFileText} activeIcon={PiFileTextFill} label="PetSOAP" tooltip="Report Generator" collapsed={isSidebarCollapsed} onClick={closeMobileMenu} />
                         <SideLink secondary to="/dashboard/help" active={location.pathname === '/dashboard/help'} icon={PiQuestion} activeIcon={PiQuestionFill} label="Help" collapsed={isSidebarCollapsed} onClick={closeMobileMenu} />
+                        <SmartPasteSidebarItem collapsed={isSidebarCollapsed} onNavigate={closeMobileMenu} />
                     </ul>
 
                     {/* User Footer — name, plan, usage ring */}
@@ -1908,7 +1888,7 @@ const Dashboard = () => {
                     && userData?.subscription_interval === 'trial'
                     && <BookingBanner user={user} />}
             */}
-        </>
+        </SmartPasteProvider>
     );
 };
 

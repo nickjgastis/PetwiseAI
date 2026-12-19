@@ -1,12 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth0 } from '@auth0/auth0-react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { FiArrowRight, FiChevronDown, FiFolder, FiMail, FiMessageCircle, FiMic, FiPlay, FiSmartphone } from 'react-icons/fi';
+import { FiAlertCircle, FiArrowRight, FiCheckCircle, FiChevronDown, FiFolder, FiMail, FiMessageCircle, FiMic, FiPlay, FiSettings, FiSmartphone } from 'react-icons/fi';
 import Footer from './Footer';
 import Guide, { StepBody, NAME_SCRIPT, SPEAK_TIPS } from './Guide';
 import { BRAND_WASH, GRADIENT_TEXT } from './caseStyles';
 import { latestAnnouncement, markSeen } from '../announcements';
+import { SMARTPASTE_WIDGET } from '../constants/features';
+import SmartPasteDemo from '../features/smartpaste/help/SmartPasteDemo';
+import { SHORTCUT_LABEL } from '../features/smartpaste/utils/prefs';
+import { BEST_BROWSERS, BROWSERS, NO_FLOAT_NOTE } from '../features/smartpaste/utils/browsers';
 
 const EASE = [0.2, 0.7, 0.2, 1];
 
@@ -114,8 +118,42 @@ const FAQ = [
     }
 ];
 
-const Section = ({ eyebrow, title, children, className = '' }) => (
-    <section className={`mb-14 ${className}`}>
+const SMARTPASTE_FAQ = {
+    title: 'SmartPaste',
+    items: [
+        {
+            q: 'How do I open SmartPaste?',
+            a: `Press ${SHORTCUT_LABEL} on a case or record, or click SmartPaste on the case page, in the record editor or in the sidebar. It opens on whatever you are looking at.`
+        },
+        {
+            q: 'Which browser should I use?',
+            a: `${BEST_BROWSERS} on a computer, kept up to date. Brave and Opera work too. Safari and Firefox cannot float a window, so SmartPaste opens as a normal window there and will not stay on top of your PIMS. It is not available on phones or tablets.`
+        },
+        {
+            q: 'How does it know which record to show?',
+            a: 'It follows the case or record you have open in PetWise. Open the right one first, or pick another from the search inside SmartPaste.'
+        },
+        {
+            q: 'Closing it brings me back to PetWise',
+            a: 'That is your computer switching back to the browser it belongs to. Minimize it instead, or just leave it open. It closes on its own when you switch back to the PetWise tab.'
+        },
+        {
+            q: 'Can I keep it open while I work in PetWise?',
+            a: 'Yes. Click the gear next to SmartPaste in the sidebar and turn off "Close when I switch back to the PetWise tab". Clicking into PetWise beside your PIMS never closes it.'
+        },
+        {
+            q: 'Does it work with my PIMS?',
+            a: 'Yes. Anywhere you can paste text works, in a browser tab or a desktop app. Drag a section into a field, or click it to copy and paste with Ctrl+V or Cmd+V.'
+        },
+        {
+            q: 'I do not want it',
+            a: 'Click the gear next to SmartPaste in the sidebar and switch SmartPaste off. The buttons and shortcut go away until you turn it back on.'
+        }
+    ]
+};
+
+const Section = ({ id, eyebrow, title, children, className = '' }) => (
+    <section id={id} className={`mb-14 scroll-mt-6 ${className}`}>
         {eyebrow && <p className="m-0 mb-1 text-[12px] font-bold uppercase tracking-[0.12em] text-[#2d5fb8]">{eyebrow}</p>}
         <h2 className="m-0 mb-5 text-[24px] sm:text-[28px] font-bold tracking-[-0.02em] text-[#13233f]">{title}</h2>
         {children}
@@ -149,10 +187,14 @@ const Help = () => {
     const { isAuthenticated, user } = useAuth0();
     const [guide, setGuide] = useState(null);
     const [showWhatsNew, setShowWhatsNew] = useState(false);
+    const { hash, key } = useLocation();
+    const faq = SMARTPASTE_WIDGET ? [...FAQ, SMARTPASTE_FAQ] : FAQ;
 
     useEffect(() => {
-        window.scrollTo(0, 0);
-    }, []);
+        const target = hash && document.getElementById(hash.slice(1));
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        else window.scrollTo(0, 0);
+    }, [hash, key]);
 
     return (
         <>
@@ -228,6 +270,43 @@ const Help = () => {
                         </div>
                     </Section>
 
+                    {SMARTPASTE_WIDGET && (
+                        <Section id="smartpaste" eyebrow="SmartPaste" title="Paste your record into your PIMS">
+                            <p className="m-0 mb-6 text-[16px] text-[#1a2b4a]/70 leading-relaxed max-w-[680px]">
+                                SmartPaste is a small window that floats above everything, including desktop apps. It shows the record you were working on, split into sections you can drag or click straight into your PIMS.
+                            </p>
+                            <div className={`rounded-[28px] ${BRAND_WASH} border border-[#e3ecf8] p-5 sm:p-7`}>
+                                <SmartPasteDemo className="grid lg:grid-cols-[1.45fr_1fr] gap-6 items-center" stepsClassName="" />
+                            </div>
+                            <div className="mt-4 rounded-[20px] bg-white border border-[#e7ecf3] px-5 py-4 flex items-start gap-3">
+                                <span className="w-9 h-9 shrink-0 rounded-xl bg-[#2d5fb8]/10 text-[#2d5fb8] flex items-center justify-center text-[16px]">
+                                    <FiSettings />
+                                </span>
+                                <p className="m-0 text-[14.5px] text-[#1a2b4a]/70 leading-relaxed">
+                                    <span className="font-semibold text-[#13233f]">Settings live on the gear next to SmartPaste in the sidebar.</span> Turn SmartPaste off, or keep it open when you come back to PetWise. Tip: minimize it instead of closing it, since closing it switches you back to PetWise.
+                                </p>
+                            </div>
+                            <div className="mt-4 rounded-[20px] bg-white border border-[#e7ecf3] px-5 py-4">
+                                <p className="m-0 mb-3 text-[14.5px] text-[#1a2b4a]/70 leading-relaxed">
+                                    <span className="font-semibold text-[#13233f]">Best in {BEST_BROWSERS} on a computer.</span> The floating window needs a recent Chromium browser. Keep your browser up to date.
+                                </p>
+                                <div className="flex flex-wrap gap-2">
+                                    {BROWSERS.map((b) => (
+                                        <span
+                                            key={b.name}
+                                            title={b.floats ? 'Floats on top of your PIMS' : NO_FLOAT_NOTE}
+                                            className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[13px] font-semibold ${b.floats ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'}`}
+                                        >
+                                            {b.floats ? <FiCheckCircle className="text-emerald-500" /> : <FiAlertCircle className="text-amber-500" />}
+                                            {b.name}
+                                            {!b.floats && <span className="font-medium text-amber-900/70">· no floating window</span>}
+                                        </span>
+                                    ))}
+                                </div>
+                            </div>
+                        </Section>
+                    )}
+
                     <Section eyebrow="Dictation" title="How to dictate a great record">
                         <div className="grid lg:grid-cols-2 gap-6 items-start">
                             <div>
@@ -255,7 +334,7 @@ const Help = () => {
 
                     <Section eyebrow="FAQ" title="Common questions">
                         <div className="grid gap-5">
-                            {FAQ.map((group) => (
+                            {faq.map((group) => (
                                 <div key={group.title} className="rounded-[24px] bg-white border border-[#e7ecf3] px-5 sm:px-7 pt-5 pb-1">
                                     <p className="m-0 mb-1 text-[13px] font-bold uppercase tracking-[0.08em] text-[#1a2b4a]/45">{group.title}</p>
                                     {group.items.map((item) => <FaqItem key={item.q} {...item} />)}

@@ -1,0 +1,440 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font: 14px/1.45 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: #1f2937;
+    background: #f3f4f6;
+}
+
+.topbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 52px;
+    padding: 0 16px;
+    background: #0f3d3e;
+    color: #fff;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+}
+
+.logo {
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: #f59e0b;
+    color: #0f3d3e;
+    font-size: 12px;
+}
+
+.muted {
+    font-weight: 400;
+    opacity: 0.65;
+}
+
+.badge {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #fde68a;
+    color: #78350f;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.spacer {
+    flex: 1;
+}
+
+.btn {
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #1f2937;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.btn.primary {
+    background: #f59e0b;
+    border-color: #f59e0b;
+    color: #1f2937;
+    font-weight: 600;
+}
+
+.btn.ghost {
+    background: transparent;
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.35);
+}
+
+.btn.tiny {
+    height: 22px;
+    padding: 0 8px;
+    font-size: 11px;
+}
+
+.layout {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr) 300px;
+    height: calc(100vh - 52px);
+}
+
+.patients,
+.inspector {
+    padding: 14px;
+    overflow-y: auto;
+    background: #fff;
+}
+
+.patients {
+    border-right: 1px solid #e5e7eb;
+}
+
+.inspector {
+    border-left: 1px solid #e5e7eb;
+}
+
+h2 {
+    margin: 0 0 8px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #6b7280;
+}
+
+#patient-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+#patient-list button {
+    display: block;
+    width: 100%;
+    margin-bottom: 4px;
+    padding: 8px 10px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+}
+
+#patient-list button:hover {
+    background: #f3f4f6;
+}
+
+#patient-list button[aria-current='true'] {
+    background: #ecfdf5;
+    border-color: #6ee7b7;
+}
+
+#patient-list small {
+    display: block;
+    color: #6b7280;
+    font-size: 12px;
+}
+
+.hint {
+    margin: 10px 0 0;
+    font-size: 12px;
+    color: #6b7280;
+}
+
+main {
+    padding: 16px 20px 40px;
+    overflow-y: auto;
+}
+
+.banner {
+    display: flex;
+    gap: 16px;
+    align-items: baseline;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    margin-bottom: 12px;
+}
+
+.banner strong {
+    font-size: 18px;
+}
+
+.tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 8px;
+}
+
+.tabs button {
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 6px;
+    border: 1px solid #d1d5db;
+    background: #fff;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.tabs button[aria-selected='true'] {
+    background: #0f3d3e;
+    border-color: #0f3d3e;
+    color: #fff;
+}
+
+.desc {
+    margin: 0 0 12px;
+    color: #4b5563;
+    font-size: 13px;
+}
+
+.scenario {
+    display: grid;
+    gap: 12px;
+}
+
+.field {
+    display: grid;
+    gap: 4px;
+}
+
+.field label,
+.field .label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+    color: #374151;
+}
+
+.count {
+    font-weight: 400;
+    color: #6b7280;
+}
+
+.count.over {
+    color: #dc2626;
+    font-weight: 600;
+}
+
+textarea,
+input[type='text'],
+.editable {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #fff;
+    font: inherit;
+    color: inherit;
+}
+
+textarea {
+    min-height: 90px;
+    resize: vertical;
+}
+
+textarea.big {
+    min-height: 320px;
+}
+
+.editable {
+    min-height: 110px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+textarea:focus,
+input:focus,
+.editable:focus {
+    outline: 2px solid #f59e0b;
+    outline-offset: 1px;
+}
+
+.drop-hover {
+    outline: 2px dashed #10b981 !important;
+    background: #ecfdf5 !important;
+}
+
+.rejecting {
+    outline: 2px dashed #dc2626 !important;
+    background: #fef2f2 !important;
+}
+
+[readonly] {
+    background: #f3f4f6;
+    color: #6b7280;
+}
+
+.grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.toolbar {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid #cbd5e1;
+    border-bottom: 0;
+    border-radius: 6px 6px 0 0;
+    background: #f9fafb;
+}
+
+.toolbar + .editable {
+    border-radius: 0 0 6px 6px;
+}
+
+.toolbar button {
+    min-width: 28px;
+    height: 24px;
+    border: 1px solid #d1d5db;
+    border-radius: 4px;
+    background: #fff;
+    cursor: pointer;
+}
+
+iframe {
+    width: 100%;
+    height: 230px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #fff;
+}
+
+.status {
+    min-height: 20px;
+    margin-top: 12px;
+    font-size: 13px;
+    color: #047857;
+}
+
+.inspector-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+#log {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    font: 11.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+#log li {
+    padding: 5px 6px;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+#log .t {
+    color: #9ca3af;
+}
+
+#log .e {
+    font-weight: 700;
+}
+
+#log .e.drop {
+    color: #059669;
+}
+
+#log .e.paste {
+    color: #2563eb;
+}
+
+#log .e.rejected {
+    color: #dc2626;
+}
+
+/* Desktop-style layout */
+.desktop {
+    padding: 0;
+    border: 1px solid #9ca3af;
+    background: #ece9d8;
+    font: 12px Tahoma, 'Segoe UI', sans-serif;
+    color: #000;
+    box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.15);
+}
+
+.desktop .titlebar {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 8px;
+    background: linear-gradient(#2b5797, #1e3f73);
+    color: #fff;
+    font-weight: 700;
+}
+
+.desktop .menubar {
+    display: flex;
+    gap: 14px;
+    padding: 3px 8px;
+    border-bottom: 1px solid #c5c2b2;
+}
+
+.desktop .body {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 6px 8px;
+    padding: 10px;
+    align-items: start;
+}
+
+.desktop .body label {
+    padding-top: 3px;
+    text-align: right;
+}
+
+.desktop textarea,
+.desktop input[type='text'] {
+    border: 1px solid #7f9db9;
+    border-radius: 0;
+    padding: 3px 4px;
+    font: 12px Tahoma, 'Segoe UI', sans-serif;
+    min-height: 0;
+}
+
+.desktop textarea {
+    height: 64px;
+}
+
+.desktop .count {
+    grid-column: 2;
+    margin-top: -4px;
+    font-size: 11px;
+}
+
+.desktop .buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    padding: 6px 10px 10px;
+}
+
+.desktop .buttons button {
+    min-width: 72px;
+    height: 23px;
+    border: 1px solid #003c74;
+    border-radius: 3px;
+    background: linear-gradient(#fff, #e3e3db);
+    font: 12px Tahoma, sans-serif;
+}

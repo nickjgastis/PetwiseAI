@@ -26,6 +26,8 @@ import {
 import { CaseCreatedOverlay } from '../components/CaseBar';
 import { toPlainText } from '../utils/recordText';
 import { useSmartPasteCase } from '../utils/smartPasteBridge';
+import { emitCaseOpened } from '../features/smartpaste/utils/events';
+import SmartPasteButton from '../features/smartpaste/SmartPasteButton';
 import SmartPastePill from '../components/SmartPastePill';
 import GeneratingLoader from '../components/GeneratingLoader';
 import usePagedList from '../hooks/usePagedList';
@@ -818,6 +820,9 @@ const CaseDetail = ({ caseId }) => {
     }, [load]);
 
     useSmartPasteCase({ enabled: !loading && String(caseRow?.id) === String(caseId), caseId, petName: caseRow?.pet_name || '', notes });
+    useEffect(() => {
+        if (caseId) emitCaseOpened(caseId);
+    }, [caseId]);
 
     const [pendingPreviews, setPendingPreviews] = useState(() => new Set());
     const requestedPreviews = useRef(new Set());
@@ -1044,6 +1049,7 @@ const CaseDetail = ({ caseId }) => {
                             </div>
                         </div>
                         <div className="flex flex-wrap gap-2 shrink-0">
+                            {notes.length > 0 && <SmartPasteButton className="inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[14px] font-semibold border cursor-pointer transition-all duration-200 bg-white hover:bg-[#f6f8fb] text-[#13233f] border-[#e7ecf3]" />}
                             <PillButton
                                 onClick={() => {
                                     setAddType(null);

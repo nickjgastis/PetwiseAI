@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect, useCallback, useContext } from 'react';
 import axios from 'axios';
 import { useAuth0 } from "@auth0/auth0-react";
 import { supabase } from '../supabaseClient';
@@ -10,7 +10,7 @@ import { FiMic, FiPause, FiPlay, FiSquare, FiRefreshCw, FiSave, FiCopy, FiPrinte
 import { useUsage, useTrialUpgradePrompt, notifyUsageUpdated, getBrowserTimezone } from '../hooks/useUsage';
 import UpgradeNudge from '../components/UpgradeNudge';
 import UpgradeModal from '../components/UpgradeModal';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation, UNSAFE_NavigationContext } from 'react-router-dom';
 import {
     CASE_KEY,
     NEW_CASE_EVENT,
@@ -37,6 +37,8 @@ import DentalPDFDocument from '../components/DentalPDF';
 import { QuickSOAPPDFDocument } from '../components/RecordPDF';
 import { toPlainText } from '../utils/recordText';
 import { useSmartPasteBridge } from '../utils/smartPasteBridge';
+import { emitRecordOpened } from '../features/smartpaste/utils/events';
+import SmartPasteButton from '../features/smartpaste/SmartPasteButton';
 import SmartPastePill from '../components/SmartPastePill';
 import CountBadge from '../components/CountBadge';
 import DentalSpeciesPicker, { SPECIES_LABEL } from '../components/DentalSpeciesPicker';
@@ -57,6 +59,25 @@ const readStoredDental = () => {
 const API_URL = process.env.NODE_ENV === 'production'
     ? 'https://api.petwise.vet'
     : 'http://localhost:3001';
+
+const EDITOR_PATH = '/dashboard/quicksoap';
+
+const destinationPath = (to) => {
+    if (typeof to === 'string') {
+        if (/^https?:\/\//i.test(to)) {
+            try { return new URL(to).pathname; } catch { return null; }
+        }
+        const cut = to.search(/[?#]/);
+        const path = cut === -1 ? to : to.slice(0, cut);
+        if (!path) return null;
+        return path.startsWith('/') ? path : null;
+    }
+    if (to && typeof to === 'object' && typeof to.pathname === 'string') return to.pathname;
+    return null;
+};
+
+// Same-page updates (New case while already on the editor) are not an exit.
+const leavesEditor = (to) => destinationPath(to) !== EDITOR_PATH;
 
 // Normalize spacing before headers (add blank line before headers ending with colon)
 const normalizeHeaderSpacing = (content) => {
@@ -199,6 +220,8 @@ const parseSOAPReport = (text) => {
 const QuickSOAP = () => {
     const { user, isAuthenticated } = useAuth0();
     const navigate = useNavigate();
+    const location = useLocation();
+    const { navigator } = useContext(UNSAFE_NavigationContext);
     const [activeCaseId, setActiveCaseIdState] = useState(() => (typeof window !== 'undefined' ? getActiveCaseId() : null));
     const [caseAnnouncement, setCaseAnnouncement] = useState(null);
     const [caseBarKey, setCaseBarKey] = useState(0);
@@ -719,6 +742,8 @@ const QuickSOAP = () => {
             // Keep currentQuickSOAPReportId for updates (set by handleLoadQuickSOAP)
             // Clear the load flag
             localStorage.removeItem('loadQuickSOAPData');
+        } else if (localStorage.getItem('quickSOAP_report')?.trim()) {
+            emitRecordOpened(localStorage.getItem('currentQuickSOAPReportId'));
         }
         // Note: Normal localStorage persistence is handled synchronously in useState initializers
         // No need to reload here - state is already initialized correctly
@@ -1606,7 +1631,7 @@ const QuickSOAP = () => {
         return dictations.length > 0 || !!input.trim();
     };
 
-    // { kind: 'new', caseId } or { kind: 'back' }, waiting on the save prompt.
+    // { kind: 'new', caseId } | { kind: 'back' } | { kind: 'nav', proceed }, waiting on the save prompt.
     const [pendingLeave, setPendingLeave] = useState(null);
 
     const leaveToCase = () => {
@@ -1634,7 +1659,29 @@ const QuickSOAP = () => {
         if (caseId) selectCase(caseId);
     };
 
+    // Drop the unsaved editor text so leaving doesn't keep it in localStorage for the next open.
+    const revertUnsaved = () => {
+        if (hasReport) {
+            const snap = readSavedSnapshot();
+            if (snap && typeof snap.text === 'string') {
+                localStorage.setItem('quickSOAP_report', snap.text);
+                setReport(snap.text);
+            }
+            return;
+        }
+        setDictations([]);
+        setInput('');
+        setLastInput('');
+        localStorage.removeItem('quickSOAP_dictations');
+        localStorage.removeItem('quickSOAP_input');
+        localStorage.removeItem('quickSOAP_lastInput');
+    };
+
     const runLeave = (action) => {
+        if (action.kind === 'nav') {
+            action.proceed();
+            return;
+        }
         if (action.kind === 'back') leaveToCase();
         else startFreshCase(action.caseId);
     };
@@ -1678,6 +1725,78 @@ const QuickSOAP = () => {
         window.addEventListener(NEW_CASE_EVENT, handle);
         return () => window.removeEventListener(NEW_CASE_EVENT, handle);
     }, []);
+
+    // Any exit from the editor (sidebar, mobile tabs, logo, browser back) uses the same prompt as Back.
+    const unsavedRef = useRef(hasUnsavedWork);
+    const recordingRef = useRef(isRecording);
+    const transcribingRef = useRef(isTranscribing);
+    const locationRef = useRef(location);
+    const historyStateRef = useRef(typeof window !== 'undefined' ? window.history.state : null);
+    const allowNavRef = useRef(false);
+    const armNavRef = useRef(() => {});
+    unsavedRef.current = hasUnsavedWork;
+    recordingRef.current = isRecording;
+    transcribingRef.current = isTranscribing;
+    locationRef.current = location;
+    if (location.pathname === EDITOR_PATH) historyStateRef.current = window.history.state;
+    armNavRef.current = (proceed) => {
+        if (recordingRef.current || transcribingRef.current) {
+            setError('Tap Done on your dictation first.');
+            return;
+        }
+        setPendingLeave({ kind: 'nav', proceed });
+    };
+    useLayoutEffect(() => {
+        const { push, replace, go } = navigator;
+        const guarded = (original) => (...args) => {
+            if (allowNavRef.current || !unsavedRef.current() || !leavesEditor(args[0])) {
+                return original.apply(navigator, args);
+            }
+            armNavRef.current(() => {
+                allowNavRef.current = true;
+                try { original.apply(navigator, args); }
+                finally { allowNavRef.current = false; }
+            });
+        };
+        navigator.push = guarded(push);
+        navigator.replace = guarded(replace);
+        navigator.go = (delta) => {
+            if (allowNavRef.current || !unsavedRef.current()) return go.call(navigator, delta);
+            armNavRef.current(() => {
+                allowNavRef.current = true;
+                go.call(navigator, delta);
+            });
+        };
+        const onPopState = (event) => {
+            if (allowNavRef.current) {
+                allowNavRef.current = false;
+                return;
+            }
+            if (!unsavedRef.current()) return;
+            if (window.location.pathname === locationRef.current.pathname) return;
+            event.stopImmediatePropagation();
+            const here = locationRef.current;
+            window.history.pushState(historyStateRef.current, '', here.pathname + here.search + here.hash);
+            armNavRef.current(() => {
+                allowNavRef.current = true;
+                window.history.back();
+            });
+        };
+        const onBeforeUnload = (event) => {
+            if (!unsavedRef.current()) return;
+            event.preventDefault();
+            event.returnValue = '';
+        };
+        window.addEventListener('popstate', onPopState, true);
+        window.addEventListener('beforeunload', onBeforeUnload);
+        return () => {
+            navigator.push = push;
+            navigator.replace = replace;
+            navigator.go = go;
+            window.removeEventListener('popstate', onPopState, true);
+            window.removeEventListener('beforeunload', onBeforeUnload);
+        };
+    }, [navigator]);
 
     // Auto-save helper function (extracted from handleSaveRecord)
     const autoSaveRecord = async (generatedReport, extractedPetName = null, saveRecordType = null, dentalData = null) => {
@@ -1762,6 +1881,7 @@ const QuickSOAP = () => {
                 if (updateError) {
                     console.error('Error auto-saving QuickSOAP record:', updateError);
                 } else {
+                    emitRecordOpened(reportIdToUse);
                     bumpCaseBar();
                     localStorage.setItem(NOTE_TYPE_KEY, typeToSave);
                     markSaved(generatedReport);
@@ -1802,6 +1922,7 @@ const QuickSOAP = () => {
                     // Store the new report ID
                     bumpCaseBar();
                     localStorage.setItem('currentQuickSOAPReportId', newReport.id);
+                    emitRecordOpened(newReport.id);
                     localStorage.setItem(NOTE_TYPE_KEY, typeToSave);
                     markSaved(generatedReport);
                     // Mark as unopened and trigger notification
@@ -2151,6 +2272,7 @@ const QuickSOAP = () => {
 
                 if (updateError) throw updateError;
                 localStorage.setItem(NOTE_TYPE_KEY, typeToSave);
+                emitRecordOpened(reportIdToUse);
 
                 // Clear draft flag since it's now a completed report
                 draftRecordIdRef.current = null;
@@ -2175,6 +2297,7 @@ const QuickSOAP = () => {
                 // Store the new report ID
                 localStorage.setItem('currentQuickSOAPReportId', newReport.id);
                 localStorage.setItem(NOTE_TYPE_KEY, typeToSave);
+                emitRecordOpened(newReport.id);
             }
 
             markSaved(report);
@@ -2784,6 +2907,7 @@ const QuickSOAP = () => {
                                     onClick={() => {
                                         const action = pendingLeave;
                                         setPendingLeave(null);
+                                        if (action?.kind === 'nav') revertUnsaved();
                                         runLeave(action);
                                     }}
                                     disabled={isSaving}
@@ -2809,7 +2933,7 @@ const QuickSOAP = () => {
                                         ) : (
                                             <FiSave className="text-[14px]" />
                                         )}
-                                        {pendingLeave.kind === 'back' ? 'Save and go back' : 'Save and start new'}
+                                        {pendingLeave.kind === 'back' ? 'Save and go back' : pendingLeave.kind === 'nav' ? 'Save and leave' : 'Save and start new'}
                                     </button>
                                 )}
                             </div>
@@ -3652,6 +3776,7 @@ const QuickSOAP = () => {
                                     <button type="button" onClick={handlePrint} title="Print" className="inline-flex items-center gap-2 h-10 px-4 rounded-full text-[13.5px] font-semibold cursor-pointer transition-colors shrink-0 border bg-white text-[#13233f] border-[#dfe6f0] hover:border-[#2d5fb8]/30 hover:bg-[#f6f8fb]">
                                         <FiPrinter className="text-[15px] text-[#2d5fb8]" /> Print
                                     </button>
+                                    {hasReport && <SmartPasteButton iconClassName="text-[15px]" className="inline-flex items-center gap-2 h-10 px-4 rounded-full text-[13.5px] font-semibold cursor-pointer transition-all shrink-0 border border-transparent bg-[#2d5fb8] text-white hover:bg-[#2350a3] shadow-[0_10px_24px_-12px_rgba(45,95,184,0.7)]" />}
                                 </div>
                             </div>
                             <AnimatePresence initial={false}>

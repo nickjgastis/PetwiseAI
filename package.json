@@ -62,7 +62,8 @@
     "dev": "concurrently \"npm run server\" \"npm run client\"",
     "dev:verbose": "concurrently --names \"SERVER,CLIENT\" --prefix-colors \"red,blue\" \"npm run server\" \"npm run client\"",
     "dev:extension": "npm run dev --prefix extension",
-    "dev:smartpaste-test": "npm run dev:fixture --prefix extension"
+    "dev:smartpaste-test": "npm run dev:fixture --prefix extension",
+    "smartpaste:test": "node tools/mock-pims/server.js"
   },
   "eslintConfig": {
     "extends": [

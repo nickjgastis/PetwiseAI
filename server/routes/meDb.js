@@ -496,5 +496,7 @@ router.post('/announcements/seen', requireUser, async (req, res) => {
     }
 });
 
+require('./smartpaste').register(router, requireUser);
+
 module.exports = router;
 module.exports.requireUser = requireUser;

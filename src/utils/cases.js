@@ -1,4 +1,5 @@
 import { supabase } from '../supabaseClient';
+import { emitRecordOpened } from '../features/smartpaste/utils/events';
 
 export const CASE_KEY = 'quickSOAP_caseId';
 export const NOTE_TYPE_KEY = 'currentQuickSOAPReportType';
@@ -190,4 +191,5 @@ export function loadNoteIntoQuickSOAP(report) {
     if (report.report_text) localStorage.setItem(NOTE_TYPE_KEY, normalizeType(report.record_type || formData.record_type));
     setActiveCaseId(report.case_id || null);
     localStorage.setItem('loadQuickSOAPData', 'true');
+    emitRecordOpened(report.id);
 }
