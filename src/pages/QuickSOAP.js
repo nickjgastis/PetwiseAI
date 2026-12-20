@@ -221,7 +221,7 @@ const QuickSOAP = () => {
     const { user, isAuthenticated } = useAuth0();
     const navigate = useNavigate();
     const location = useLocation();
-    const { navigator } = useContext(UNSAFE_NavigationContext);
+    const { navigator: routerNavigator } = useContext(UNSAFE_NavigationContext);
     const [activeCaseId, setActiveCaseIdState] = useState(() => (typeof window !== 'undefined' ? getActiveCaseId() : null));
     const [caseAnnouncement, setCaseAnnouncement] = useState(null);
     const [caseBarKey, setCaseBarKey] = useState(0);
@@ -1747,24 +1747,24 @@ const QuickSOAP = () => {
         setPendingLeave({ kind: 'nav', proceed });
     };
     useLayoutEffect(() => {
-        const { push, replace, go } = navigator;
+        const { push, replace, go } = routerNavigator;
         const guarded = (original) => (...args) => {
             if (allowNavRef.current || !unsavedRef.current() || !leavesEditor(args[0])) {
-                return original.apply(navigator, args);
+                return original.apply(routerNavigator, args);
             }
             armNavRef.current(() => {
                 allowNavRef.current = true;
-                try { original.apply(navigator, args); }
+                try { original.apply(routerNavigator, args); }
                 finally { allowNavRef.current = false; }
             });
         };
-        navigator.push = guarded(push);
-        navigator.replace = guarded(replace);
-        navigator.go = (delta) => {
-            if (allowNavRef.current || !unsavedRef.current()) return go.call(navigator, delta);
+        routerNavigator.push = guarded(push);
+        routerNavigator.replace = guarded(replace);
+        routerNavigator.go = (delta) => {
+            if (allowNavRef.current || !unsavedRef.current()) return go.call(routerNavigator, delta);
             armNavRef.current(() => {
                 allowNavRef.current = true;
-                go.call(navigator, delta);
+                go.call(routerNavigator, delta);
             });
         };
         const onPopState = (event) => {
@@ -1790,13 +1790,13 @@ const QuickSOAP = () => {
         window.addEventListener('popstate', onPopState, true);
         window.addEventListener('beforeunload', onBeforeUnload);
         return () => {
-            navigator.push = push;
-            navigator.replace = replace;
-            navigator.go = go;
+            routerNavigator.push = push;
+            routerNavigator.replace = replace;
+            routerNavigator.go = go;
             window.removeEventListener('popstate', onPopState, true);
             window.removeEventListener('beforeunload', onBeforeUnload);
         };
-    }, [navigator]);
+    }, [routerNavigator]);
 
     // Auto-save helper function (extracted from handleSaveRecord)
     const autoSaveRecord = async (generatedReport, extractedPetName = null, saveRecordType = null, dentalData = null) => {
